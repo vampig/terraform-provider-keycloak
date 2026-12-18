@@ -170,6 +170,18 @@ func KeycloakProvider(client *keycloak.KeycloakClient) *schema.Provider {
 				Type:        schema.TypeString,
 				DefaultFunc: schema.EnvDefaultFunc("KEYCLOAK_USER", nil),
 			},
+			"username_search_exact": {
+				Optional:    true,
+				Type:        schema.TypeBool,
+				Default:     false,
+				Description: "Use exact matching when the provider resolves users by username. Avoids expensive substring searches on realms backed by a federated user store such as LDAP.",
+			},
+			"username_search_max": {
+				Optional:    true,
+				Type:        schema.TypeInt,
+				Default:     0,
+				Description: "Maximum number of results for username lookups; a positive value requires username_search_exact. Zero leaves the server default.",
+			},
 			"password": {
 				Optional:    true,
 				Type:        schema.TypeString,
@@ -299,7 +311,15 @@ func KeycloakProvider(client *keycloak.KeycloakClient) *schema.Provider {
 	}
 
 	provider.ConfigureContextFunc = func(ctx context.Context, data *schema.ResourceData) (interface{}, diag.Diagnostics) {
+		usernameSearchExact := data.Get("username_search_exact").(bool)
+		usernameSearchMax := data.Get("username_search_max").(int)
+		if usernameSearchMax < 0 || (usernameSearchMax > 0 && !usernameSearchExact) {
+			return nil, diag.Errorf("username_search_max must be non-negative, and a positive value requires username_search_exact")
+		}
+
 		if client != nil {
+			client.UsernameSearchExact = usernameSearchExact
+			client.UsernameSearchMax = usernameSearchMax
 			return client, nil
 		}
 
@@ -358,6 +378,9 @@ func KeycloakProvider(client *keycloak.KeycloakClient) *schema.Provider {
 				Detail:   err.Error(),
 			})
 		}
+
+		keycloakClient.UsernameSearchExact = usernameSearchExact
+		keycloakClient.UsernameSearchMax = usernameSearchMax
 
 		return keycloakClient, diags
 	}

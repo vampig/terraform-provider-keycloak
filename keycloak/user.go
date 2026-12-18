@@ -142,6 +142,12 @@ func (keycloakClient *KeycloakClient) GetUserByUsername(ctx context.Context, rea
 	params := map[string]string{
 		"username": escapeBackslashes(username),
 	}
+	if keycloakClient.UsernameSearchExact {
+		params["exact"] = "true"
+		if keycloakClient.UsernameSearchMax > 0 {
+			params["max"] = fmt.Sprint(keycloakClient.UsernameSearchMax)
+		}
+	}
 
 	err := keycloakClient.get(ctx, fmt.Sprintf("/realms/%s/users", realmId), &users, params)
 	if err != nil {

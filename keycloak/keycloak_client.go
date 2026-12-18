@@ -57,6 +57,11 @@ type KeycloakClient struct {
 	serverInfo     *ServerInfo
 	serverInfoErr  error
 	serverInfoOnce sync.Once
+
+	// UsernameSearchExact and UsernameSearchMax control how GetUserByUsername
+	// resolves users by username, see GetUserByUsername.
+	UsernameSearchExact bool
+	UsernameSearchMax   int
 }
 
 // GetServerInfoCached returns the server info, fetching it from Keycloak on first use and
